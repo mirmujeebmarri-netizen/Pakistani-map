@@ -1,1 +1,360 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PAKISTANI MAPS 🇵🇰 | Rasta Apna, Andaaz Apna!</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet.js CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        pak: {
+                            bg: '#0B130E',
+                            card: '#121F17',
+                            surface: '#192B20',
+                            emerald: '#00A859',
+                            deep: '#01411C',
+                            light: '#E6F4EC',
+                            muted: '#8FA899',
+                            gold: '#F59E0B'
+                        }
+                    },
+                    animation: {
+                        'pulse-ring': 'pulseRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite',
+                        'slide-up': 'slideUp 0.3s ease-out forwards',
+                        'float': 'float 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        pulseRing: {
+                            '0%': { transform: 'scale(0.95)', boxShadow: '0 0 0 0 rgba(0, 168, 89, 0.7)' },
+                            '70%': { transform: 'scale(1.05)', boxShadow: '0 0 0 18px rgba(0, 168, 89, 0)' },
+                            '100%': { transform: 'scale(0.95)', boxShadow: '0 0 0 0 rgba(0, 168, 89, 0)' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(100%)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-4px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Ensure full viewport height and prevent accidental bounce scrolling on mobile */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            background-color: #0B130E;
+            color: #F3F7F4;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #map {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            background: #0B130E;
+        }
+
+        /* Hide default Leaflet zoom controls since we have custom mobile-friendly ones */
+        .leaflet-control-zoom {
+            display: none !important;
+        }
+
+        .leaflet-control-attribution {
+            background: rgba(11, 19, 14, 0.75) !important;
+            color: #8FA899 !important;
+            font-size: 10px !important;
+            border-top-left-radius: 8px;
+        }
+        .leaflet-control-attribution a {
+            color: #00A859 !important;
+        }
+
+        /* Custom Scrollbar for horizontal pills and route steps */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Custom User GPS Pulse Marker */
+        .gps-puck {
+            width: 22px;
+            height: 22px;
+            background: #00A859;
+            border: 3px solid #FFFFFF;
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(0, 168, 89, 0.9);
+            position: relative;
+        }
+        .gps-puck::after {
+            content: '';
+            position: absolute;
+            top: -11px;
+            left: -11px;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(0, 168, 89, 0.35);
+            animation: gpsWave 2s infinite ease-out;
+        }
+        @keyframes gpsWave {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+
+        /* Glassmorphism dark surfaces */
+        .glass-panel {
+            background: rgba(18, 31, 23, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(0, 168, 89, 0.25);
+        }
+    </style>
+</head>
+<body class="font-sans select-none">
+
+    <!-- FULL-SCREEN INTERACTIVE MAP -->
+    <div id="map"></div>
+
+    <!-- TOP FLOATING SEARCH & BRAND HEADER -->
+    <header class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none flex flex-col gap-2.5 max-w-2xl mx-auto">
+        
+        <!-- Brand & Live GPS Status Pill + Search Input -->
+        <div class="glass-panel rounded-2xl shadow-2xl p-2.5 pointer-events-auto transition-all">
+            <div class="flex items-center justify-between px-1.5 pb-2 border-b border-pak-emerald/20">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🇵🇰</span>
+                    <div>
+                        <h1 class="font-display font-extrabold text-sm sm:text-base tracking-wide text-white leading-none">
+                            PAKISTANI MAPS
+                        </h1>
+                        <p class="text-[11px] text-pak-emerald font-semibold tracking-tight mt-0.5">
+                            Rasta Apna, Andaaz Apna!
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <!-- Voice Mute/Unmute Toggle -->
+                    <button id="ttsToggleBtn" onclick="toggleVoiceMute()" title="Toggle Co-Driver Voice" class="w-8 h-8 rounded-xl bg-pak-surface text-pak-emerald flex items-center justify-center border border-pak-emerald/30 active:scale-95 transition">
+                        <i id="ttsIcon" class="fa-solid fa-volume-high text-xs"></i>
+                    </button>
+                    <!-- Help / GitHub & Mobile Setup Guide Modal Trigger -->
+                    <button onclick="openSetupModal()" title="Pixel 7 Pro & GitHub Setup Guide" class="px-2.5 h-8 rounded-xl bg-pak-deep/80 hover:bg-pak-deep text-xs font-semibold text-pak-light border border-pak-emerald/30 flex items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-brands fa-github"></i>
+                        <span class="hidden sm:inline">Setup Guide</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Bar Row -->
+            <div class="flex items-center gap-2 mt-2">
+                <div class="relative flex-1 flex items-center">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-pak-emerald text-sm"></i>
+                    <input 
+                        id="searchInput" 
+                        type="text" 
+                        placeholder="Kahan jana hai jani? (e.g. Jinnah Town, Centaurus...)" 
+                        class="w-full bg-pak-bg/90 text-white placeholder-pak-muted text-sm rounded-xl pl-9 pr-9 py-2.5 border border-pak-emerald/25 focus:outline-none focus:border-pak-emerald transition"
+                        autocomplete="off"
+                    />
+                    <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 text-pak-muted hover:text-white p-1">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- Transport Mode Toggle (Driving / Walking) -->
+                <div class="flex bg-pak-bg/90 p-1 rounded-xl border border-pak-emerald/25 shrink-0">
+                    <button id="modeDriveBtn" onclick="setTravelMode('driving')" class="px-2.5 py-1.5 rounded-lg bg-pak-emerald text-white text-xs font-bold flex items-center gap-1 transition">
+                        <i class="fa-solid fa-car"></i>
+                    </button>
+                    <button id="modeWalkBtn" onclick="setTravelMode('walking')" class="px-2.5 py-1.5 rounded-lg text-pak-muted hover:text-white text-xs font-bold flex items-center gap-1 transition">
+                        <i class="fa-solid fa-person-walking"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Live Search Autocomplete Dropdown -->
+            <div id="searchResultsBox" class="hidden mt-2 max-h-56 overflow-y-auto rounded-xl bg-pak-bg border border-pak-emerald/30 divide-y divide-pak-surface">
+                <!-- Dynamic Nominatim Results injected here -->
+            </div>
+        </div>
+
+        <!-- Quick Pakistan Category Pills (Overpass API Real Queries) -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pointer-events-auto pb-1">
+            <button onclick="searchNearbyCategory('fuel', 'Petrol Pump')" class="glass-panel hover:border-pak-emerald px-3.5 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-2 shrink-0 shadow-lg active:scale-95 transition">
+                <i class="fa-solid fa-gas-pump text-amber-400"></i>
+                <span>Petrol Pump</span>
+            </button>
+            <button onclick="searchNearbyCategory('cafe', 'Chai / Hotel')" class="glass-panel hover:border-pak-emerald px-3.5 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-2 shrink-0 shadow-lg active:scale-95 transition">
+                <i class="fa-solid fa-mug-hot text-orange-400"></i>
+                <span>Chai / Hotel</span>
+            </button>
+            <button onclick="searchNearbyCategory('hospital', 'Hospital')" class="glass-panel hover:border-pak-emerald px-3.5 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-2 shrink-0 shadow-lg active:scale-95 transition">
+                <i class="fa-solid fa-hospital text-red-400"></i>
+                <span>Hospital</span>
+            </button>
+            <button onclick="searchNearbyCategory('mosque', 'Masjid')" class="glass-panel hover:border-pak-emerald px-3.5 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-2 shrink-0 shadow-lg active:scale-95 transition">
+                <i class="fa-solid fa-mosque text-pak-emerald"></i>
+                <span>Masjid</span>
+            </button>
+            <button onclick="openReportModal()" class="glass-panel border-amber-500/40 hover:border-amber-400 px-3.5 py-2 rounded-full text-xs font-semibold text-amber-300 flex items-center gap-2 shrink-0 shadow-lg active:scale-95 transition">
+                <i class="fa-solid fa-triangle-exclamation text-amber-400"></i>
+                <span>Report Alert</span>
+            </button>
+        </div>
+
+        <!-- DESI CO-DRIVER SPEECH BUBBLE (Animated Passenger Assistant) -->
+        <div id="assistantBubble" class="pointer-events-auto glass-panel border-l-4 border-l-pak-emerald rounded-2xl p-3 shadow-2xl transition-all duration-300 flex items-start gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-pak-emerald to-pak-deep flex items-center justify-center shrink-0 border border-white/20 shadow-md relative">
+                <span class="text-lg">🧔🏽‍♂️</span>
+                <span id="speakingIndicator" class="hidden absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-pak-card animate-ping"></span>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-pak-emerald flex items-center gap-1.5">
+                        <span>Ustad Jee • Co-Driver</span>
+                        <span id="aiStatusBadge" class="px-1.5 py-0.5 rounded bg-pak-emerald/20 text-[9px] text-emerald-300">ONLINE</span>
+                    </span>
+                    <button onclick="triggerDesiChecklist()" class="text-[11px] text-pak-muted hover:text-white underline">
+                        Safar Checklist
+                    </button>
+                </div>
+                <p id="assistantText" class="text-xs sm:text-sm text-white font-medium mt-1 leading-snug">
+                    "Assalam-o-Alaikum Bhai! Seat belt laga lo, safar lamba hai! Kahan chalna hai aaj?"
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <!-- RIGHT FLOATING ACTION CONTROLS (Zoom, GPS, & Main Mic Button) -->
+    <div id="floatingControls" class="fixed right-3 sm:right-5 bottom-28 z-20 flex flex-col items-center gap-3 transition-all duration-300">
+        
+        <!-- Zoom Controls -->
+        <div class="glass-panel rounded-2xl flex flex-col overflow-hidden shadow-xl">
+            <button onclick="zoomMap(1)" aria-label="Zoom In" class="w-11 h-11 flex items-center justify-center text-white hover:bg-pak-emerald/20 active:bg-pak-emerald/40 border-b border-pak-emerald/20 transition">
+                <i class="fa-solid fa-plus text-sm"></i>
+            </button>
+            <button onclick="zoomMap(-1)" aria-label="Zoom Out" class="w-11 h-11 flex items-center justify-center text-white hover:bg-pak-emerald/20 active:bg-pak-emerald/40 transition">
+                <i class="fa-solid fa-minus text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Current GPS Location Button -->
+        <button id="gpsBtn" onclick="centerOnUserGPS(true)" aria-label="My Current Location" class="w-12 h-12 rounded-2xl glass-panel text-pak-emerald hover:text-white hover:bg-pak-emerald flex items-center justify-center shadow-xl active:scale-95 transition">
+            <i class="fa-solid fa-location-crosshairs text-lg"></i>
+        </button>
+
+        <!-- PROMINENT PAKISTANI GREEN MICROPHONE BUTTON -->
+        <button id="micBtn" onclick="toggleVoiceRecognition()" aria-label="Speak Voice Command" class="w-16 h-16 rounded-full bg-gradient-to-tr from-pak-deep via-pak-emerald to-emerald-400 text-white flex items-center justify-center shadow-2xl border-2 border-white/30 animate-pulse-ring active:scale-90 transition relative">
+            <i id="micIcon" class="fa-solid fa-microphone text-2xl"></i>
+        </button>
+    </div>
+
+    <!-- VOICE LISTENING OVERLAY MODAL -->
+    <div id="voiceOverlay" class="hidden fixed inset-0 z-30 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center p-6">
+        <div class="glass-panel rounded-3xl p-6 max-w-sm w-full text-center border border-pak-emerald/50 shadow-2xl">
+            <div class="w-20 h-20 mx-auto rounded-full bg-pak-emerald/20 border-2 border-pak-emerald flex items-center justify-center animate-pulse mb-4">
+                <i class="fa-solid fa-microphone-lines text-3xl text-pak-emerald"></i>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white">Bolo Jani, Main Sun Raha Hoon...</h3>
+            <p id="liveTranscript" class="text-sm text-emerald-300 font-medium mt-2 min-h-[24px] italic">
+                "Jinnah Town chalo" ya "Mere paas petrol pump hai?"
+            </p>
+            <div class="mt-4 flex flex-wrap justify-center gap-1.5 text-[11px] text-pak-muted">
+                <span class="px-2 py-1 rounded-lg bg-pak-bg">"Meri location kya hai?"</span>
+                <span class="px-2 py-1 rounded-lg bg-pak-bg">"Kitna time lagega?"</span>
+                <span class="px-2 py-1 rounded-lg bg-pak-bg">"Navigation band karo"</span>
+            </div>
+            <button onclick="stopVoiceRecognition()" class="mt-5 w-full py-2.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 text-xs font-bold transition">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION DRAWER / ROUTE CARD -->
+    <section id="bottomDrawer" class="fixed bottom-0 left-0 right-0 z-20 max-w-2xl mx-auto p-3 sm:p-4 transition-transform duration-300">
+        <div class="glass-panel rounded-3xl p-4 shadow-2xl border-t border-pak-emerald/40">
+            
+            <!-- Idle State: Quick Status & Desi Tips -->
+            <div id="idleDrawerContent" class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span id="gpsAccuracyDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        <span id="currentLocationLabel" class="text-xs font-semibold text-pak-muted truncate">
+                            GPS location talash ki ja rahi hai...
+                        </span>
+                    </div>
+                    <p class="text-sm font-bold text-white mt-0.5 truncate">
+                        Manzil chunein ya Mic daba kar bolein 🎙️
+                    </p>
+                </div>
+                <button onclick="focusSearch()" class="px-4 py-2.5 rounded-xl bg-pak-emerald hover:bg-emerald-500 text-white text-xs font-bold shrink-0 shadow-lg active:scale-95 transition">
+                    Rasta Dhundein
+                </button>
+            </div>
+
+            <!-- Active Route State: Distance, Duration, Turn-by-Turn & Start/Stop -->
+            <div id="routeDrawerContent" class="hidden flex-col gap-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <span id="routeModeBadge" class="px-2 py-0.5 rounded-md bg-pak-emerald/20 text-pak-emerald text-[10px] font-bold uppercase">
+                                DRIVING
+                            </span>
+                            <span id="routeStatsText" class="text-base sm:text-lg font-extrabold text-white">
+                                -- min (-- km)
+                            </span>
+                        </div>
+                        <p id="destinationTitle" class="text-xs text-pak-muted truncate mt-0.5">
+                            Destination Name
+                        </p>
+                    </div>
+                    <button onclick="clearRoute()" class="w-8 h-8 rounded-xl bg-pak-surface text-pak-muted hover:text-white flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Turn-by-Turn Next Maneuver Banner -->
+                <div id="turnBanner" class="bg-pak-bg/95 border border-pak-emerald/30 rounded-2xl p-3 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-pak-emerald/20 text-pak-emerald flex items-center justify-center shrink-0">
+                        <i id="turnIcon" class="fa-solid fa-arrow-up text-lg"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p id="nextTurnInstruction" class="text-xs sm:text-sm font-bold text-white leading-snug">
+                       
